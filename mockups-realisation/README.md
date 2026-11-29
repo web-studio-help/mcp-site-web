@@ -12,47 +12,36 @@ Un sous-dossier par emplacement d'image dans la Réalisation. Le dossier dit **o
 
 La photo de fond pleine largeur n'a pas de gabarit : c'est une photo du site client.
 
-## Nommage
+## Méthode : écran vert
 
-```
-<dossier>/<variante>.png              gabarit (obligatoire)
-<dossier>/<variante>--overlay.png     calque au-dessus des écrans (facultatif : reflets, ombres)
-<dossier>/<variante>.json             contenu de chaque écran (facultatif)
-```
+Chaque écran du gabarit est un **aplat vert vif** (type fond vert / chroma key, proche de `#00FF00`).
+Claude détecte la zone, recadre la capture au ratio de l'écran, la déforme sur les 4 coins (perspective comprise),
+retire le liseré vert et vérifie qu'il ne reste aucun pixel vert.
 
-- `<variante>` : minuscules, sans accents, mots séparés par des tirets. Commencer par l'appareil ou la composition, finir par le fond si utile : `imac-fond-clair`, `imac-fond-sombre`, `4-ecrans-inclines`, `2-pages-perspective`.
-- Le gabarit est exporté **à la taille finale exacte** du dossier.
+- **JPEG accepté** (testé sur les gabarits `mise-en-avant/`). PNG recommandé pour le mobile (fond transparent).
+- **Taille** : idéalement la taille finale. Un gabarit plus grand ou d'un autre format est recadré au centre, appareil entier.
+- **Pas d'autre vert vif dans le décor** (plante très saturée, logo vert) : il serait pris pour l'écran.
+- **Plusieurs écrans dans un gabarit** : un vert par écran ne suffit pas à les distinguer. Utiliser une couleur différente
+  par écran (vert `#00FF00`, magenta `#FF00FF`, cyan `#00FFFF`, jaune `#FFFF00`) ou indiquer l'ordre dans un `.json`.
 
-## Zones d'écran
+## Contenu des écrans
 
-Chaque écran est une zone de **couleur unie, 100 % opaque, sans dégradé ni ombre** :
-
-| Couleur | Écran |
-|---|---|
-| `#FF00FF` magenta | 1 |
-| `#00FFFF` cyan | 2 |
-| `#FFFF00` jaune | 3 |
-| `#00FF00` vert | 4 |
-| `#FF8000` orange | 5 |
-
-Les zones peuvent être en perspective (4 coins quelconques). Les coins arrondis sont respectés. Aucune autre partie du gabarit ne doit utiliser ces couleurs exactes.
-
-## Contenu des écrans (`.json` facultatif)
-
-Sans fichier `.json`, l'écran 1 reçoit le haut de la home, puis les sections suivantes dans l'ordre de la page.
+Par défaut, un écran reçoit le **haut de la page d'accueil** (bureau pour un ordinateur, mobile pour un téléphone).
+Pour un autre contenu, ajouter un fichier `<variante>.json` à côté du gabarit :
 
 ```json
-{
-  "1": {"capture": "bureau", "contenu": "hero"},
-  "2": {"capture": "bureau", "contenu": "services"},
-  "3": {"capture": "interieure", "contenu": "page-entiere"},
-  "4": {"capture": "mobile", "contenu": "hero"}
-}
+{ "1": {"capture": "bureau", "contenu": "services"} }
 ```
 
 - `capture` : `bureau`, `mobile` ou `interieure` (capture d'une page intérieure).
-- `contenu` : `hero`, `page-entiere`, ou le nom d'une section de la page (`services`, `equipe`, `contact`…).
+- `contenu` : `hero`, `page-entiere`, ou le nom d'une section (`services`, `equipe`, `contact`…).
+
+## Nommage
+
+`<dossier>/<variante>.<png|jpg|jpeg>` — minuscules, sans accents, tirets. Le numéro suffit (`mockup-mis-en-avant-4.jpeg`) ;
+un nom descriptif aide au choix (`imac-bureau-bois.jpg`, `macbook-canape.jpg`).
 
 ## Choix de la variante
 
-Quand un dossier contient plusieurs variantes, Claude choisit selon le site : fond clair ou sombre suivant les couleurs dominantes du site, nombre d'écrans suivant la richesse de la page. Le choix est indiqué dans le compte rendu de chaque Réalisation.
+Quand un dossier contient plusieurs variantes, Claude choisit selon le site (ambiance, couleurs dominantes)
+et indique son choix dans le compte rendu de chaque Réalisation.
