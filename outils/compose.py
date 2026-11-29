@@ -173,3 +173,37 @@ def couleur_de_fond(captures, candidats, seuil=0.10):
             return n, c, scores
     n, c, _ = max(scores, key=lambda t: t[2])
     return n, c, scores
+
+
+def palette(captures, k=8):
+    """Couleurs des captures : liste de (rgb, part, L, chroma), de la plus présente à la moins présente."""
+    px = []
+    for c in captures:
+        sm = cv2.resize(c, (240, max(1, int(240 * c.shape[0] / c.shape[1]))), interpolation=cv2.INTER_AREA)
+        px.append(cv2.cvtColor(sm, cv2.COLOR_BGR2LAB).reshape(-1, 3))
+    lab = np.vstack(px).astype(np.float32)
+    _, lbl, ctr = cv2.kmeans(lab, k, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 1), 4, cv2.KMEANS_PP_CENTERS)
+    part = np.bincount(lbl.ravel(), minlength=k) / len(lbl)
+    out = []
+    for c, p in zip(ctr, part):
+        bgr = cv2.cvtColor(np.uint8([[c]]), cv2.COLOR_LAB2BGR)[0, 0]
+        L = c[0] * 100 / 255
+        C = float(np.hypot(c[1] - 128, c[2] - 128))
+        out.append((tuple(int(v) for v in bgr[::-1]), float(p), float(L), C))
+    return sorted(out, key=lambda t: -t[1])
+
+def deux_fonds(captures):
+    """Deux propositions de fond, à faire choisir à l'utilisateur.
+
+    A « ton sur ton » : la couleur de fond du site la plus présente, hors blanc et noir purs.
+    B « contraste »   : la couleur de la marque présente sur le site (>= 3 %) la plus éloignée en luminosité
+                        de la dominante, en écartant les couleurs très saturées (chroma > 45).
+    """
+    pal = palette(captures)
+    dom = pal[0]
+    # A : la couleur de fond du site la plus présente qui ne soit ni blanc pur ni noir pur
+    fond_site = [c for c in pal if c[1] >= 0.03 and 3 < c[2] < 99]
+    a = (fond_site[0] if fond_site else dom)[0]
+    cands = [c for c in pal[1:] if c[1] >= 0.03 and c[3] <= 45]
+    b = max(cands, key=lambda c: abs(c[2] - dom[2]))[0] if cands else ((40, 42, 48) if dom[2] > 50 else (245, 245, 245))
+    return {"ton-sur-ton": a, "contraste": b}, pal

@@ -24,20 +24,15 @@ retire le liseré vert et vérifie qu'il ne reste aucun pixel vert.
 - **Plusieurs écrans dans un gabarit** : un vert par écran ne suffit pas à les distinguer. Utiliser une couleur différente
   par écran (vert `#00FF00`, magenta `#FF00FF`, cyan `#00FFFF`, jaune `#FFFF00`) ou indiquer l'ordre dans un `.json`.
 
-## Couleur de fond
+## Couleur de fond : deux propositions, l'utilisateur choisit
 
-Le fond du gabarit (tout ce qui n'est pas un écran) est **recoloré** à chaque Réalisation ; dégradés, grain et ombres conservés.
+Le fond des gabarits unis ou dégradés est recoloré ; dégradés, grain et ombres conservés. Les gabarits photo (`mise-en-avant/`) ne sont pas recolorés.
+À chaque Réalisation, Claude génère **deux versions** des mockups 1 et 2 et demande laquelle garder :
 
-**Règle : le fond doit contraster avec les captures, jamais reprendre leur couleur dominante.**
+- **Ton sur ton** : la couleur de fond du site la plus présente, hors blanc et noir purs (Piveteau : beige `#F7EFE7` ; Psychosanté : beige `#F3F0EB`).
+- **Contraste** : la couleur de marque présente sur le site (au moins 3 % des captures) la plus éloignée **en luminosité** de la dominante, en écartant les couleurs très saturées (Piveteau : bleu `#00306C` ; Psychosanté : anthracite `#2D3039`).
 
-1. Relever sur les captures les couleurs qui couvrent plus de 10 % de la surface (fond du site, bandeaux).
-2. Candidats, dans cet ordre : couleur d'accent de la marque (boutons, icônes) → blanc → couleur foncée de la marque → fond du site.
-3. Retenir le premier candidat dont l'écart (ΔE) avec toutes ces couleurs dépasse 35 (fonction `couleur_de_fond` de `outils/compose.py`).
-4. Indiquer le choix et les écarts dans le compte rendu.
-
-Exemple Piveteau (site beige 66 %, bleu 20 %) : rouge des boutons `#B44D3F` retenu (écart 68) ; blanc écarté (6), bleu (0) et beige (2) aussi.
-
-Les gabarits photo (`mise-en-avant/`, décor réel) ne sont pas recolorés.
+Couleurs relevées automatiquement sur les captures (`deux_fonds` dans `outils/compose.py`). L'utilisateur peut imposer une autre couleur.
 
 ## Écrans multiples
 
