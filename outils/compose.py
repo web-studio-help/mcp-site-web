@@ -212,3 +212,69 @@ def deux_fonds(captures):
     pool = marque or cands
     b = max(pool, key=lambda c: abs(c[2] - dom[2]))[0] if pool else ((40, 42, 48) if dom[2] > 50 else (245, 245, 245))
     return {"ton-sur-ton": a, "contraste": b}, pal
+
+
+def _signature(img):
+    """Empreinte visuelle grossière : grille 12x8 en Lab (couleurs + structure)."""
+    t = cv2.resize(img, (12, 8), interpolation=cv2.INTER_AREA)
+    return cv2.cvtColor(t, cv2.COLOR_BGR2LAB).astype(np.float32).ravel()
+
+def choisir_ecrans(captures, n, ratio=0.62, seuil=300, profondeur=3):
+    """Choisit n extraits différents (un par écran du gabarit), en restant dans le haut des pages.
+
+    Priorité : le haut de chaque page, dans l'ordre fourni (la 1re = la home).
+    Si un extrait ressemble trop à un extrait déjà retenu (même hero, par exemple), on descend
+    d'un écran dans la même page, jusqu'à `profondeur` écrans ; le pied de page n'est jamais pris.
+    Avec moins de pages que d'écrans, on complète par les écrans suivants des pages, en alternant.
+    """
+    fen = []  # (page, rang) dans l'ordre de priorité
+    for k in range(profondeur):
+        for i in range(len(captures)):
+            fen.append((i, k))
+    def extrait(i, k):
+        c = captures[i]; h = int(c.shape[1] * ratio)
+        y = min(k * h, max(0, int(c.shape[0] * 0.75) - h))   # jamais dans le dernier quart (pied de page)
+        return y, c[y:y + h]
+    chosen, sigs, pages_vues = [], [], set()
+    # 1er passage : un extrait par page (le plus haut qui ne ressemble à rien de déjà retenu)
+    for i in range(len(captures)):
+        for k in range(profondeur):
+            y, w = extrait(i, k)
+            if w.size == 0 or w.std() < 18:
+                continue
+            sg = _signature(w)
+            if all(np.linalg.norm(sg - t) >= seuil for t in sigs):
+                chosen.append((i, y)); sigs.append(sg); break
+        if len(chosen) == n:
+            break
+    # 2e passage : compléter avec les écrans suivants, toujours différents
+    for i, k in fen:
+        if len(chosen) == n:
+            break
+        y, w = extrait(i, k)
+        if w.size == 0 or (i, y) in chosen or w.std() < 18:
+            continue
+        sg = _signature(w)
+        if all(np.linalg.norm(sg - t) >= seuil for t in sigs):
+            chosen.append((i, y)); sigs.append(sg)
+    while len(chosen) < n:  # dernier recours : répéter
+        chosen.append(chosen[-1] if chosen else (0, 0))
+    return [captures[i][y:] for i, y in chosen]
+
+def choisir_gabarit(fichiers, historique, client):
+    """Rotation : le gabarit le moins utilisé (puis le plus anciennement utilisé).
+
+    fichiers : liste de chemins de gabarits d'un dossier. historique : dict chargé depuis
+    outils/historique-gabarits.json ({"<dossier>/<fichier>": ["client1", "client2", ...]}).
+    Met à jour l'historique et renvoie le chemin retenu.
+    """
+    import os
+    def cle(f):
+        return os.path.basename(os.path.dirname(f)) + "/" + os.path.basename(f)
+    def rang(f):
+        u = historique.get(cle(f), [])
+        return (len(u), max([historique.get("_ordre", []).index(x) for x in u if x in historique.get("_ordre", [])], default=-1))
+    f = min(sorted(fichiers), key=rang)
+    historique.setdefault(cle(f), []).append(client)
+    historique.setdefault("_ordre", []).append(client)
+    return f

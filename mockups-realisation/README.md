@@ -38,11 +38,22 @@ Exemples : Piveteau → bleu `#00306C` ; Psychosanté → anthracite `#2D3039`.
 Option « ton sur ton » (la couleur de fond du site la plus présente, hors blanc et noir purs) seulement si l'utilisateur la demande.
 Calcul : `deux_fonds()` dans `outils/compose.py` (clé `contraste` par défaut).
 
-## Écrans multiples
+## Écrans multiples : toujours des contenus différents
 
-Les écrans sont remplis dans l'ordre de lecture (rangée du haut d'abord, puis de gauche à droite).
-Deux écrans droits qui se touchent ou se chevauchent sont séparés automatiquement ; les écrans tournés et coupés par le bord sont gérés.
-Par défaut : écran 1 = haut de la home, écrans suivants = sections suivantes (ou page intérieure si fournie).
+`choisir_ecrans(captures, n, ratio)` dans `outils/compose.py` :
+- priorité au **haut de chaque page**, dans l'ordre fourni (la 1re capture = la home) ;
+- si un extrait ressemble trop à un extrait déjà retenu (même hero sur deux pages, par exemple), on descend d'un écran dans la même page ;
+- jamais le pied de page (dernier quart de la page) ;
+- avec moins de pages que d'écrans, on complète par les sections suivantes, toujours différentes ;
+- mockup 1 : deux pages différentes quand plusieurs captures sont fournies ; une seule capture → la même page (haut / suite).
+
+Ordre de remplissage dans le gabarit : rangée du haut puis gauche → droite.
+
+## Rotation des gabarits
+
+`choisir_gabarit(fichiers, historique, client)` prend le gabarit **le moins utilisé**, puis le plus anciennement utilisé,
+à partir de `outils/historique-gabarits.json` (mis à jour et poussé sur `main` après chaque Réalisation).
+Exception possible si le gabarit désigné ne va pas du tout avec l'ambiance du site : le signaler et prendre le suivant.
 
 ## Contenu des écrans
 
