@@ -26,13 +26,18 @@ retire le liseré vert et vérifie qu'il ne reste aucun pixel vert.
 
 ## Couleur de fond
 
-Le fond du gabarit (tout ce qui n'est pas un écran) est **recoloré à la couleur du client** à chaque Réalisation.
-Les dégradés, le grain et les ombres du gabarit sont conservés (décalage de teinte en Lab).
+Le fond du gabarit (tout ce qui n'est pas un écran) est **recoloré** à chaque Réalisation ; dégradés, grain et ombres conservés.
 
-- Gabarit à fond **clair** → couleur de fond claire du site client (ex. Piveteau : beige `#FAF0E6`).
-- Gabarit à fond **foncé** → couleur principale foncée de la marque (ex. Piveteau : bleu `#00306B`).
-- Couleur relevée sur les captures du site ; choix indiqué dans le compte rendu.
-- Le recoloriage ne touche pas aux gabarits photo (`mise-en-avant/`, décor réel) : seulement aux fonds unis ou dégradés.
+**Règle : le fond doit contraster avec les captures, jamais reprendre leur couleur dominante.**
+
+1. Relever sur les captures les couleurs qui couvrent plus de 10 % de la surface (fond du site, bandeaux).
+2. Candidats, dans cet ordre : couleur d'accent de la marque (boutons, icônes) → blanc → couleur foncée de la marque → fond du site.
+3. Retenir le premier candidat dont l'écart (ΔE) avec toutes ces couleurs dépasse 35 (fonction `couleur_de_fond` de `outils/compose.py`).
+4. Indiquer le choix et les écarts dans le compte rendu.
+
+Exemple Piveteau (site beige 66 %, bleu 20 %) : rouge des boutons `#B44D3F` retenu (écart 68) ; blanc écarté (6), bleu (0) et beige (2) aussi.
+
+Les gabarits photo (`mise-en-avant/`, décor réel) ne sont pas recolorés.
 
 ## Écrans multiples
 

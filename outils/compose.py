@@ -102,7 +102,7 @@ def compose(tpl_path, shots, out, fond=None, taille=None):
 
     cover_all = cv2.dilate(green.astype(np.uint8), np.ones((5, 5), np.uint8), iterations=2) > 0
     if fond is not None:
-        bgmask = ~cover_all
+        bgmask = ~green
         if alpha is not None:
             bgmask &= alpha > 0
         tpl = _recolor(tpl, bgmask, fond)
@@ -125,8 +125,8 @@ def compose(tpl_path, shots, out, fond=None, taille=None):
 
     # liseré vert résiduel : neutralisé
     rb = res[:, :, [0, 2]].max(2)
-    spill = (res[:, :, 1] > rb + 10) & cover_all
-    res[:, :, 1][spill] = rb[spill] + 10
+    spill = (res[:, :, 1] > rb + 3) & cover_all
+    res[:, :, 1][spill] = rb[spill]
     res = np.clip(res, 0, 255).astype(np.uint8)
     if alpha is not None:
         stray = _green(raw[:, :, :3]) & ~np.any([cv2.dilate(z, np.ones((3, 3), np.uint8)) > 0 for _, z in quads], axis=0)
@@ -145,3 +145,31 @@ def compose(tpl_path, shots, out, fond=None, taille=None):
     cv2.imwrite(out, res)
     print(f"{out} {res.shape[1]}x{res.shape[0]} écrans={len(quads)} pixels_verts_restants={int(left)}")
     return quads
+
+
+def couleur_de_fond(captures, candidats, seuil=0.10):
+    """Choisit la couleur de fond qui contraste le plus avec les couleurs dominantes des captures.
+
+    candidats : liste de (nom, (r, g, b)), du plus souhaité au moins souhaité (accent de marque en premier).
+    Renvoie (nom, couleur, scores) : le premier candidat dont l'écart minimal (ΔE) aux couleurs couvrant
+    plus de `seuil` des captures dépasse 35 ; sinon celui qui a le meilleur écart.
+    """
+    px = []
+    for c in captures:
+        sm = cv2.resize(c, (200, max(1, int(200 * c.shape[0] / c.shape[1]))))
+        px.append(cv2.cvtColor(sm, cv2.COLOR_BGR2LAB).reshape(-1, 3))
+    lab = np.vstack(px).astype(np.float32)
+    _, lbl, ctr = cv2.kmeans(lab, 6, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 1), 3, cv2.KMEANS_PP_CENTERS)
+    part = np.bincount(lbl.ravel(), minlength=6) / len(lbl)
+    dom = ctr[part >= seuil]
+    def de(rgb):
+        l = cv2.cvtColor(np.uint8([[rgb[::-1]]]), cv2.COLOR_BGR2LAB)[0, 0].astype(np.float32)
+        # Lab OpenCV : L sur 0-255 -> ramené à 0-100
+        d = dom.copy(); l = l.copy(); d[:, 0] *= 100 / 255; l[0] *= 100 / 255
+        return float(np.min(np.linalg.norm(d - l, axis=1)))
+    scores = [(n, c, round(de(c), 1)) for n, c in candidats]
+    for n, c, sc in scores:
+        if sc > 35:
+            return n, c, scores
+    n, c, _ = max(scores, key=lambda t: t[2])
+    return n, c, scores
