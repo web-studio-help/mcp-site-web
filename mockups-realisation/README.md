@@ -24,15 +24,19 @@ retire le liseré vert et vérifie qu'il ne reste aucun pixel vert.
 - **Plusieurs écrans dans un gabarit** : un vert par écran ne suffit pas à les distinguer. Utiliser une couleur différente
   par écran (vert `#00FF00`, magenta `#FF00FF`, cyan `#00FFFF`, jaune `#FFFF00`) ou indiquer l'ordre dans un `.json`.
 
-## Couleur de fond : deux propositions, l'utilisateur choisit
+## Couleur de fond : règle « contraste »
 
 Le fond des gabarits unis ou dégradés est recoloré ; dégradés, grain et ombres conservés. Les gabarits photo (`mise-en-avant/`) ne sont pas recolorés.
-À chaque Réalisation, Claude génère **deux versions** des mockups 1 et 2 et demande laquelle garder :
 
-- **Ton sur ton** : la couleur de fond du site la plus présente, hors blanc et noir purs (Piveteau : beige `#F7EFE7` ; Psychosanté : beige `#F3F0EB`).
-- **Contraste** : la couleur de marque présente sur le site (au moins 3 % des captures) la plus éloignée **en luminosité** de la dominante, en écartant les couleurs très saturées (Piveteau : bleu `#00306C` ; Psychosanté : anthracite `#2D3039`).
+**Règle par défaut : contraste de luminosité, dans la palette de la marque.**
+Le fond prend la couleur de marque présente sur le site (au moins 3 % des captures) la plus éloignée **en luminosité**
+de la couleur dominante des captures, en écartant les couleurs très saturées (chroma > 45).
+Site clair → fond sombre de la marque ; site sombre → fond clair. Sans couleur adaptée : anthracite `#282A30` ou gris très clair `#F5F5F5`.
 
-Couleurs relevées automatiquement sur les captures (`deux_fonds` dans `outils/compose.py`). L'utilisateur peut imposer une autre couleur.
+Exemples : Piveteau → bleu `#00306C` ; Psychosanté → anthracite `#2D3039`.
+
+Option « ton sur ton » (la couleur de fond du site la plus présente, hors blanc et noir purs) seulement si l'utilisateur la demande.
+Calcul : `deux_fonds()` dans `outils/compose.py` (clé `contraste` par défaut).
 
 ## Écrans multiples
 
