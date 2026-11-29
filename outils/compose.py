@@ -197,7 +197,8 @@ def deux_fonds(captures):
 
     A « ton sur ton » : la couleur de fond du site la plus présente, hors blanc et noir purs.
     B « contraste »   : la couleur de la marque présente sur le site (>= 3 %) la plus éloignée en luminosité
-                        de la dominante, en écartant les couleurs très saturées (chroma > 45).
+                        de la dominante, en écartant les couleurs très saturées (chroma > 45) ;
+                        priorité aux couleurs un peu colorées (chroma >= 15) si l'écart de luminosité est >= 50.
     """
     pal = palette(captures)
     dom = pal[0]
@@ -205,5 +206,9 @@ def deux_fonds(captures):
     fond_site = [c for c in pal if c[1] >= 0.03 and 3 < c[2] < 99]
     a = (fond_site[0] if fond_site else dom)[0]
     cands = [c for c in pal[1:] if c[1] >= 0.03 and c[3] <= 45]
-    b = max(cands, key=lambda c: abs(c[2] - dom[2]))[0] if cands else ((40, 42, 48) if dom[2] > 50 else (245, 245, 245))
+    # priorité aux vraies couleurs de marque (un peu colorées) assez éloignées en luminosité ;
+    # sinon, la plus éloignée en luminosité (gris ou anthracite de la marque, ou ombres des photos)
+    marque = [c for c in cands if c[3] >= 15 and abs(c[2] - dom[2]) >= 50]
+    pool = marque or cands
+    b = max(pool, key=lambda c: abs(c[2] - dom[2]))[0] if pool else ((40, 42, 48) if dom[2] > 50 else (245, 245, 245))
     return {"ton-sur-ton": a, "contraste": b}, pal
