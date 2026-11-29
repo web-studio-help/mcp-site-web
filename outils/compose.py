@@ -1,0 +1,147 @@
+"""Compose un mockup à partir d'un gabarit à écrans verts.
+
+- détecte chaque zone verte (plusieurs écrans, perspective, rotation, écrans coupés par le bord) ;
+- remplit chaque zone avec une capture (ordre de lecture : haut-gauche d'abord) ;
+- recolore le fond du gabarit à la couleur du client (dégradés et ombres conservés) ;
+- retire tout liseré vert et vérifie qu'il n'en reste pas.
+
+Usage (module) : compose(gabarit, captures, sortie, fond=(r,g,b) ou None, taille=(w,h) ou None)
+"""
+import cv2
+import numpy as np
+
+def _green(img):
+    b, g, r = [img[:, :, i].astype(np.int32) for i in range(3)]
+    return (g > 120) & (g - r > 70) & (g - b > 70)
+
+def _zones(img, alpha):
+    """Renvoie une liste de quadrilatères (tl, tr, br, bl), triés en ordre de lecture."""
+    H, W = img.shape[:2]
+    best = None
+    for thr in (70, 110, 150):                      # seuil plus strict si des écrans se touchent
+        b, g, r = [img[:, :, i].astype(np.int32) for i in range(3)]
+        m = (g > 120 + thr) & (g - r > thr) & (g - b > thr)
+        if alpha is not None:
+            m &= alpha > 0
+        m = cv2.morphologyEx(m.astype(np.uint8) * 255, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+        comps = [k for k in range(1, n) if st[k, 4] > 0.01 * H * W]
+        if best is None or len(comps) > len(best[1]):
+            best = (lab, comps)
+    lab, comps = best
+    quads = []
+    zones = []
+    for k in comps:
+        zone = (lab == k).astype(np.uint8) * 255
+        zones.extend(_split(zone))
+    for zone in zones:
+        cnt = max(cv2.findContours(zone, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0], key=cv2.contourArea)
+        (cx, cy), (rw, rh), ang = cv2.minAreaRect(cnt)
+        if rw < rh:                                  # orientation : largeur = côté le plus "horizontal"
+            rw, rh, ang = rh, rw, ang + 90
+        if ang > 45: ang -= 90
+        if ang < -45: ang += 90
+        if abs(ang) < 1.5:                           # écran droit ou en perspective : 4 coins réels
+            c = cnt.reshape(-1, 2).astype(np.float32)
+            s, d = c.sum(1), c[:, 0] - c[:, 1]
+            q = np.array([c[np.argmin(s)], c[np.argmax(d)], c[np.argmax(s)], c[np.argmin(d)]], np.float32)
+        else:                                        # écran tourné : rectangle tourné (coins arrondis ignorés)
+            # boîte dans le repère tourné, à partir des seuls pixels visibles
+            t = np.deg2rad(ang)
+            R = np.array([[np.cos(t), np.sin(t)], [-np.sin(t), np.cos(t)]])
+            pts = cnt.reshape(-1, 2).astype(np.float64) - [cx, cy]
+            p = pts @ R.T
+            x0, y0 = p.min(0); x1, y1 = p.max(0)
+            box = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) @ R + [cx, cy]
+            q = box.astype(np.float32)
+        quads.append((q, zone))
+    quads.sort(key=lambda z: (round(z[0][:, 1].mean() / (H * 0.25)), z[0][:, 0].mean()))
+    return quads
+
+def _split(zone):
+    """Sépare deux écrans droits qui se touchent ou se chevauchent (profil haut/bas par colonne)."""
+    ys, xs = np.nonzero(zone)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    fill = (zone > 0).sum() / ((x1 - x0 + 1) * (y1 - y0 + 1))
+    if fill > 0.93:
+        return [zone]
+    cols = zone[:, x0:x1 + 1] > 0
+    top = np.argmax(cols, 0); bot = cols.shape[0] - 1 - np.argmax(cols[::-1], 0)
+    tol = max(8, int(0.01 * zone.shape[0]))
+    runs, start = [], 0
+    for i in range(1, len(top) + 1):
+        if i == len(top) or abs(int(top[i]) - int(top[start])) > tol or abs(int(bot[i]) - int(bot[start])) > tol:
+            runs.append((start, i)); start = i
+    runs = [r for r in runs if r[1] - r[0] > 0.04 * zone.shape[1]]
+    if len(runs) < 2:
+        return [zone]
+    out = []
+    for a, b in runs:
+        z = np.zeros_like(zone)
+        z[:, x0 + a:x0 + b] = zone[:, x0 + a:x0 + b]
+        out.append(z)
+    return out
+
+def _recolor(img, bgmask, target):
+    """Décale le fond vers la couleur cible en Lab : dégradés, grain et ombres conservés."""
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
+    ref = np.median(lab[bgmask], axis=0)
+    tgt = cv2.cvtColor(np.uint8([[target[::-1]]]), cv2.COLOR_BGR2LAB)[0, 0].astype(np.float32)
+    lab[bgmask] += tgt - ref
+    return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+
+def compose(tpl_path, shots, out, fond=None, taille=None):
+    raw = cv2.imread(tpl_path, cv2.IMREAD_UNCHANGED)
+    alpha = raw[:, :, 3].copy() if raw.shape[2] == 4 else None
+    tpl = raw[:, :, :3].copy()
+    H, W = tpl.shape[:2]
+    green = _green(tpl)
+    quads = _zones(tpl, alpha)
+    if len(shots) < len(quads):
+        raise SystemExit(f"{len(quads)} écrans détectés, {len(shots)} captures fournies")
+
+    cover_all = cv2.dilate(green.astype(np.uint8), np.ones((5, 5), np.uint8), iterations=2) > 0
+    if fond is not None:
+        bgmask = ~cover_all
+        if alpha is not None:
+            bgmask &= alpha > 0
+        tpl = _recolor(tpl, bgmask, fond)
+
+    res = tpl.astype(np.float32)
+    b, g, r = [raw[:, :, i].astype(np.float32) for i in range(3)]
+    greenness = np.clip((g - np.maximum(r, b) - 20) / 80, 0, 1)
+    for (q, zone), shot in zip(quads, shots):
+        w = (np.linalg.norm(q[1] - q[0]) + np.linalg.norm(q[2] - q[3])) / 2
+        h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2
+        sh, sw = shot.shape[:2]
+        ch = min(sh, int(sw * h / w))               # haut de la capture, au ratio de l'écran
+        src = shot[:ch]
+        M = cv2.getPerspectiveTransform(np.float32([[0, 0], [sw, 0], [sw, ch], [0, ch]]), q)
+        warped = cv2.warpPerspective(src, M, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+        cov = cv2.dilate(zone, np.ones((3, 3), np.uint8), iterations=2).astype(np.float32) / 255
+        mask = np.maximum((zone > 0).astype(np.float32), cov * greenness)
+        mask = cv2.GaussianBlur(mask, (3, 3), 0)[:, :, None]
+        res = res * (1 - mask) + warped.astype(np.float32) * mask
+
+    # liseré vert résiduel : neutralisé
+    rb = res[:, :, [0, 2]].max(2)
+    spill = (res[:, :, 1] > rb + 10) & cover_all
+    res[:, :, 1][spill] = rb[spill] + 10
+    res = np.clip(res, 0, 255).astype(np.uint8)
+    if alpha is not None:
+        stray = _green(raw[:, :, :3]) & ~np.any([cv2.dilate(z, np.ones((3, 3), np.uint8)) > 0 for _, z in quads], axis=0)
+        alpha[cv2.dilate(stray.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 0
+        res = np.dstack([res, alpha])
+
+    if taille:
+        TW, TH = taille
+        sc = max(TW / W, TH / H)
+        res = cv2.resize(res, (round(W * sc), round(H * sc)), interpolation=cv2.INTER_AREA)
+        h2, w2 = res.shape[:2]
+        x = (w2 - TW) // 2; y = (h2 - TH) // 2
+        res = res[y:y + TH, x:x + TW]
+
+    left = _green(res[:, :, :3]).sum()
+    cv2.imwrite(out, res)
+    print(f"{out} {res.shape[1]}x{res.shape[0]} écrans={len(quads)} pixels_verts_restants={int(left)}")
+    return quads

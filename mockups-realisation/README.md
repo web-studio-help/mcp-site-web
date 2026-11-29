@@ -15,7 +15,7 @@ La photo de fond pleine largeur n'a pas de gabarit : c'est une photo du site cli
 ## Méthode : écran vert
 
 Chaque écran du gabarit est un **aplat vert vif** (type fond vert / chroma key, proche de `#00FF00`).
-Claude détecte la zone, recadre la capture au ratio de l'écran, la déforme sur les 4 coins (perspective comprise),
+Claude détecte la zone (script `outils/compose.py`), recadre la capture au ratio de l'écran, la déforme sur les 4 coins (perspective comprise),
 retire le liseré vert et vérifie qu'il ne reste aucun pixel vert.
 
 - **JPEG accepté** (testé sur les gabarits `mise-en-avant/`). PNG recommandé pour le mobile (fond transparent).
@@ -23,6 +23,22 @@ retire le liseré vert et vérifie qu'il ne reste aucun pixel vert.
 - **Pas d'autre vert vif dans le décor** (plante très saturée, logo vert) : il serait pris pour l'écran.
 - **Plusieurs écrans dans un gabarit** : un vert par écran ne suffit pas à les distinguer. Utiliser une couleur différente
   par écran (vert `#00FF00`, magenta `#FF00FF`, cyan `#00FFFF`, jaune `#FFFF00`) ou indiquer l'ordre dans un `.json`.
+
+## Couleur de fond
+
+Le fond du gabarit (tout ce qui n'est pas un écran) est **recoloré à la couleur du client** à chaque Réalisation.
+Les dégradés, le grain et les ombres du gabarit sont conservés (décalage de teinte en Lab).
+
+- Gabarit à fond **clair** → couleur de fond claire du site client (ex. Piveteau : beige `#FAF0E6`).
+- Gabarit à fond **foncé** → couleur principale foncée de la marque (ex. Piveteau : bleu `#00306B`).
+- Couleur relevée sur les captures du site ; choix indiqué dans le compte rendu.
+- Le recoloriage ne touche pas aux gabarits photo (`mise-en-avant/`, décor réel) : seulement aux fonds unis ou dégradés.
+
+## Écrans multiples
+
+Les écrans sont remplis dans l'ordre de lecture (rangée du haut d'abord, puis de gauche à droite).
+Deux écrans droits qui se touchent ou se chevauchent sont séparés automatiquement ; les écrans tournés et coupés par le bord sont gérés.
+Par défaut : écran 1 = haut de la home, écrans suivants = sections suivantes (ou page intérieure si fournie).
 
 ## Contenu des écrans
 
