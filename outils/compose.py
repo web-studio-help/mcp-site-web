@@ -278,3 +278,15 @@ def choisir_gabarit(fichiers, historique, client):
     historique.setdefault(cle(f), []).append(client)
     historique.setdefault("_ordre", []).append(client)
     return f
+
+
+def gabarit_miniature(captures, dossier="mockups-realisation/miniature-video"):
+    """Gabarit de miniature vidéo selon le fond du site.
+
+    Fond dominant blanc (L > 97, quasi sans couleur) -> video-Fond-gris.png ;
+    sinon (fond coloré, beige, foncé) -> video-Fond-blanc.png.
+    L'écran reçoit toujours le haut de la page (1re capture = la home).
+    """
+    dom = palette(captures)[0]
+    blanc = dom[2] > 97 and dom[3] < 5
+    return f"{dossier}/video-Fond-{'gris' if blanc else 'blanc'}.png"

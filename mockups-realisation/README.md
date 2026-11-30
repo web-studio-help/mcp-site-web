@@ -49,6 +49,16 @@ Calcul : `deux_fonds()` dans `outils/compose.py` (clé `contraste` par défaut).
 
 Ordre de remplissage dans le gabarit : rangée du haut puis gauche → droite.
 
+## Miniature vidéo
+
+Deux gabarits (fenêtre de navigateur, 1474 × 830) dans `miniature-video/` :
+- `video-Fond-gris.png` pour les sites à **fond blanc** (couleur dominante blanche) ;
+- `video-Fond-blanc.png` pour les sites à **fond coloré sans blanc** (beige, couleur, foncé).
+
+Choix automatique : `gabarit_miniature(captures)` dans `outils/compose.py`.
+L'écran reçoit **toujours le haut d'une page** (haut de la home par défaut). Pas de recoloriage.
+Exemples : Texeï, Psychosanté → gris ; Piveteau (fond beige) → blanc.
+
 ## Rotation des gabarits
 
 `choisir_gabarit(fichiers, historique, client)` prend le gabarit **le moins utilisé**, puis le plus anciennement utilisé,
