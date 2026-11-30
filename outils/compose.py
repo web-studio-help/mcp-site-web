@@ -41,10 +41,8 @@ def _zones(img, alpha):
             rw, rh, ang = rh, rw, ang + 90
         if ang > 45: ang -= 90
         if ang < -45: ang += 90
-        if abs(ang) < 1.5:                           # écran droit ou en perspective : 4 coins réels
-            c = cnt.reshape(-1, 2).astype(np.float32)
-            s, d = c.sum(1), c[:, 0] - c[:, 1]
-            q = np.array([c[np.argmin(s)], c[np.argmax(d)], c[np.argmax(s)], c[np.argmin(d)]], np.float32)
+        if abs(ang) < 1.5:                           # écran droit ou en perspective
+            q = _coins_par_cotes(zone)
         else:                                        # écran tourné : rectangle tourné (coins arrondis ignorés)
             # boîte dans le repère tourné, à partir des seuls pixels visibles
             t = np.deg2rad(ang)
@@ -81,6 +79,40 @@ def _split(zone):
         z[:, x0 + a:x0 + b] = zone[:, x0 + a:x0 + b]
         out.append(z)
     return out
+
+def _coins_par_cotes(zone):
+    """4 coins d'un écran droit ou en perspective, coins arrondis compris.
+
+    Les extrêmes en diagonale tombent sur les arrondis et faussent l'écran (inclinaison, rétrécissement).
+    On ajuste donc une droite sur la partie centrale de chaque côté (bords arrondis exclus),
+    puis on prend les intersections des 4 droites.
+    """
+    cnt = max(cv2.findContours(zone, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)
+    c = cnt.reshape(-1, 2).astype(np.float32)
+    s, d = c.sum(1), c[:, 0] - c[:, 1]
+    rough = np.array([c[np.argmin(s)], c[np.argmax(d)], c[np.argmax(s)], c[np.argmin(d)]], np.float32)
+    lines = []
+    for i in range(4):
+        a, b = rough[i], rough[(i + 1) % 4]
+        ab = b - a; L = np.linalg.norm(ab)
+        if L < 1:
+            return rough
+        u = ab / L; n = np.array([-u[1], u[0]])
+        t = (c - a) @ u; dist = np.abs((c - a) @ n)
+        sel = c[(t > 0.2 * L) & (t < 0.8 * L) & (dist < max(6, 0.05 * L))]
+        if len(sel) < 5:
+            return rough
+        vx, vy, x0, y0 = cv2.fitLine(sel, cv2.DIST_HUBER, 0, 0.01, 0.01).ravel()
+        lines.append((np.array([x0, y0]), np.array([vx, vy])))
+    q = []
+    for i in range(4):
+        (p1, d1), (p2, d2) = lines[i - 1], lines[i]       # côté précédent et côté courant -> coin i
+        A = np.array([d1, -d2]).T
+        if abs(np.linalg.det(A)) < 1e-6:
+            return rough
+        t1, _ = np.linalg.solve(A, p2 - p1)
+        q.append(p1 + t1 * d1)
+    return np.array(q, np.float32)
 
 def _recolor(img, bgmask, target):
     """Décale le fond vers la couleur cible en Lab : dégradés, grain et ombres conservés."""
