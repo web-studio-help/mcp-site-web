@@ -10,7 +10,7 @@ Un sous-dossier par emplacement d'image dans la Réalisation. Le dossier dit **o
 | `mobile/` | Les 3 écrans sous « Une expérience mobile… » (un gabarit sert aux 3) | 440 × 901 |
 | `miniature-video/` | Miniature de la vidéo | 1474 × 830 |
 
-La photo de fond pleine largeur n'a pas de gabarit : c'est une photo du site client.
+La photo pleine largeur (juste avant le bloc responsive) n'a pas de gabarit : c'est une photo du contexte client, **fournie par l'utilisateur** avec les captures et la vidéo, en paysage, 1920 px de large minimum.
 
 ## Méthode : écran vert
 
