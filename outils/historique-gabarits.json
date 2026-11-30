@@ -3,7 +3,10 @@
     "piveteau",
     "texei",
     "texei",
-    "texei"
+    "texei",
+    "oh-kfee",
+    "oh-kfee",
+    "oh-kfee"
   ],
   "mise-en-avant/mockup-mis-en-avant-1.jpeg": [
     "piveteau"
@@ -13,12 +16,19 @@
   ],
   "mockup-2/4-ecrans-fond-uni-coins-droits.png": [
     "piveteau",
-    "texei"
+    "texei",
+    "oh-kfee"
   ],
   "mise-en-avant/mockup-mis-en-avant-2.jpeg": [
     "texei"
   ],
   "mockup-1/2-ecrans-desktop-fond-degrade.png": [
     "texei"
+  ],
+  "mise-en-avant/mockup-mis-en-avant-3.jpeg": [
+    "oh-kfee"
+  ],
+  "mockup-1/2-ecrans-desktop-fond-uni-2.png": [
+    "oh-kfee"
   ]
 }
