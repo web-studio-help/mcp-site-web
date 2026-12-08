@@ -86,3 +86,20 @@ un nom descriptif aide au choix (`imac-bureau-bois.jpg`, `macbook-canape.jpg`).
 
 Quand un dossier contient plusieurs variantes, Claude choisit selon le site (ambiance, couleurs dominantes)
 et indique son choix dans le compte rendu de chaque Réalisation.
+
+## Carrousel Instagram (`instagram-carrousel/`)
+
+Format 4:5, gabarits en 2160 × 2700 (sauf `fin.png`, 1080 × 1350). Export final : JPG 1080 × 1350 (l'API Instagram n'accepte que le JPEG).
+
+| Ordre | Gabarit | Contenu |
+|---|---|---|
+| 1 | `couverture.png` | Fond = photo contexte de la Réalisation (recadrée, assombrie 25 %) ; titre = type de projet (« Site vitrine », « Site e-commerce », « Plateforme ») ; écran vert = haut de la page d'accueil ; en bas, l'adresse du site sans https ni www. |
+| 2 | `debut.png` | Début du panorama : capture pleine page desktop tournée de 90° (haut de page à gauche), marge grise à gauche. |
+| 3… | `suivants.png` | Suite du panorama, continue d'un visuel à l'autre. |
+| dernier panorama | `debut.png` retourné | Fin du panorama, marge grise à droite. |
+| avant-dernier | — | Les 3 vues mobiles (`web-studio-<client>-responsive-1..3.png`) sur fond gris #DFDFDF. |
+| dernier | `fin.png` | Visuel Web Studio fixe. |
+
+Panorama : 4 visuels au maximum ; si la page dépasse de moins d'un quart de visuel, la fin de page est coupée plutôt que d'ajouter un visuel presque vide.
+
+Script : `outils/carrousel.py` (fonctions `couverture`, `panorama`, `mobiles`, `exporter`). Police des textes : `outils/polices/Archivo-wdth.ttf` (Archivo, licence SIL OFL), réglée en largeur 125 et graisse 900.
