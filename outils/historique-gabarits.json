@@ -6,18 +6,23 @@
     "texei",
     "oh-kfee",
     "oh-kfee",
-    "oh-kfee"
+    "oh-kfee",
+    "psychosante",
+    "psychosante",
+    "psychosante"
   ],
   "mise-en-avant/mockup-mis-en-avant-1.jpeg": [
     "piveteau"
   ],
   "mockup-1/2-ecrans-desktop-face-fond-uni.png": [
-    "piveteau"
+    "piveteau",
+    "psychosante"
   ],
   "mockup-2/4-ecrans-fond-uni-coins-droits.png": [
     "piveteau",
     "texei",
-    "oh-kfee"
+    "oh-kfee",
+    "psychosante"
   ],
   "mise-en-avant/mockup-mis-en-avant-2.jpeg": [
     "texei"
@@ -30,5 +35,8 @@
   ],
   "mockup-1/2-ecrans-desktop-fond-uni-2.png": [
     "oh-kfee"
+  ],
+  "mise-en-avant/mockup-mis-en-avant-4.jpeg": [
+    "psychosante"
   ]
 }
