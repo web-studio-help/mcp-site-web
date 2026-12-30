@@ -9,7 +9,11 @@
     "oh-kfee",
     "psychosante",
     "psychosante",
-    "psychosante"
+    "psychosante",
+    "maurice-patisserie",
+    "maurice-patisserie",
+    "maurice-patisserie",
+    "maurice-patisserie"
   ],
   "mise-en-avant/mockup-mis-en-avant-1.jpeg": [
     "piveteau"
@@ -22,13 +26,15 @@
     "piveteau",
     "texei",
     "oh-kfee",
-    "psychosante"
+    "psychosante",
+    "maurice-patisserie"
   ],
   "mise-en-avant/mockup-mis-en-avant-2.jpeg": [
     "texei"
   ],
   "mockup-1/2-ecrans-desktop-fond-degrade.png": [
-    "texei"
+    "texei",
+    "maurice-patisserie"
   ],
   "mise-en-avant/mockup-mis-en-avant-3.jpeg": [
     "oh-kfee"
@@ -38,5 +44,11 @@
   ],
   "mise-en-avant/mockup-mis-en-avant-4.jpeg": [
     "psychosante"
+  ],
+  "mise-en-avant/mockup-mis-en-avant-7.jpeg": [
+    "maurice-patisserie"
+  ],
+  "mise-en-avant/mockup-mis-en-avant-9.jpeg": [
+    "maurice-patisserie"
   ]
 }
